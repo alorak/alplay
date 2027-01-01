@@ -46,9 +46,9 @@ struct BrowseView: View {
     private var empty: some View {
         VStack(spacing: 10) {
             Image(systemName: "film.stack").font(.system(size: 38, weight: .light)).foregroundStyle(Theme.faint)
-            Text(String(localized: "No videos here yet")).font(.system(size: 16, weight: .bold)).foregroundStyle(Theme.text)
+            Text(String(localized: "No files here yet")).font(.system(size: 16, weight: .bold)).foregroundStyle(Theme.text)
             if model.tab == .label {
-                Text(String(localized: "Press L while a video is open, or right-click one, to label it."))
+                Text(String(localized: "Press L while a file is open, or right-click one, to label it."))
                     .font(.system(size: 13)).foregroundStyle(Theme.muted)
             }
         }

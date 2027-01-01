@@ -2,13 +2,15 @@ import CoreGraphics
 import Foundation
 import Mpv
 
-/// A picture of a video, for the lists.
+/// A picture of a video, or how loud a song is over time, for the lists.
 final class Poster: Sendable {
-    let image: CGImage
+    let image: CGImage?
+    let levels: [Float]
     let duration: Double
 
-    init(image: CGImage, duration: Double) {
+    init(image: CGImage? = nil, levels: [Float] = [], duration: Double) {
         self.image = image
+        self.levels = levels
         self.duration = duration
     }
 }
@@ -16,7 +18,7 @@ final class Poster: Sendable {
 /// What a file says about its video.
 struct VideoFacts: Sendable {
     var duration = 0.0
-    /// As shown: turned as the file says, with square pixels.
+    /// As shown: turned as the file says, with square pixels. Zero without a picture.
     var size = CGSize.zero
     var framesPerSecond: Double?
     var videoCodec: String?
@@ -24,6 +26,12 @@ struct VideoFacts: Sendable {
     var gamma: String?
     var tracks: [Track] = []
     var metadata: [String: String] = [:]
+
+    /// A text of the file, such as "artist". Each format writes the names in its own way.
+    func text(_ name: String) -> String? {
+        let value = metadata.first { $0.key.lowercased() == name }?.value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return value?.isEmpty == false ? value : nil
+    }
 }
 
 /// Reads videos without showing them: a picture for the lists, and the details.
@@ -42,26 +50,40 @@ enum VideoReader {
     }()
 
     static func poster(_ path: String, maxPixel: Int, turns: Int = 0) async -> Poster? {
+        let key = key(path, maxPixel, turns)
+        if let hit = posters.object(forKey: key) { return hit }
+        var poster: Poster?
+        if !VideoFiles.isSound(path) {
+            poster = await run {
+                guard let (facts, frame) = open(path, maxPixel: maxPixel), let image = frame.flatMap({ turn($0, turns) }) else { return nil }
+                return Poster(image: image, duration: facts.duration)
+            }
+        }
+        if poster == nil, !Task.isCancelled, let facts = await run({ openSound(path) }) {
+            var last: [Float] = []
+            for await levels in SoundReader.levels(path, duration: facts.duration) { last = levels }
+            guard !Task.isCancelled else { return nil }
+            poster = Poster(levels: last, duration: facts.duration)
+        }
+        if let poster { posters.setObject(poster, forKey: key, cost: poster.image.map { $0.bytesPerRow * $0.height } ?? 5000) }
+        return poster
+    }
+
+    /// Runs on a few threads of our own, and not at all if nobody waits for it any more.
+    static func run<Value: Sendable>(_ work: @escaping @Sendable () -> Value?) async -> Value? {
         let cancelled = Flag()
         return await withTaskCancellationHandler {
             await withCheckedContinuation { done in
-                queue.addOperation {
-                    guard !cancelled.isSet else { return done.resume(returning: nil) }
-                    let key = key(path, maxPixel, turns)
-                    if let hit = posters.object(forKey: key) { return done.resume(returning: hit) }
-                    guard let (facts, frame) = open(path, maxPixel: maxPixel), let frame,
-                          let image = turn(frame, turns) else { return done.resume(returning: nil) }
-                    let poster = Poster(image: image, duration: facts.duration)
-                    posters.setObject(poster, forKey: key, cost: image.bytesPerRow * image.height)
-                    done.resume(returning: poster)
-                }
+                queue.addOperation { done.resume(returning: cancelled.isSet ? nil : work()) }
             }
         } onCancel: {
             cancelled.set()
         }
     }
 
-    static func facts(_ path: String) -> VideoFacts? { open(path, maxPixel: nil)?.facts }
+    static func facts(_ path: String) -> VideoFacts? {
+        (VideoFiles.isSound(path) ? nil : open(path, maxPixel: nil)?.facts) ?? openSound(path)
+    }
 
     /// How long the videos are. Files that cannot be read are left out.
     static func durations(of paths: [String]) -> [(String, Double)] {
@@ -138,6 +160,19 @@ enum VideoReader {
         return nil
     }
 
+    /// Opens a file for its sound alone.
+    private static func openSound(_ path: String) -> VideoFacts? {
+        guard let mpv = MpvCore(options: [
+            ("pause", "yes"), ("vid", "no"), ("sid", "no"), ("ao", "null"), ("sub-auto", "no"), ("audio-file-auto", "no"), ("cache", "no"),
+        ]) else { return nil }
+        defer { mpv.destroy() }
+        mpv.send(["loadfile", path])
+        while let event = mpv_wait_event(mpv.handle, 12)?.pointee, event.event_id != MPV_EVENT_NONE, event.event_id != MPV_EVENT_END_FILE {
+            if event.event_id == MPV_EVENT_FILE_LOADED { return facts(of: mpv, size: .zero) }
+        }
+        return nil
+    }
+
     private static func facts(of mpv: MpvCore, size: CGSize) -> VideoFacts {
         var facts = VideoFacts()
         facts.duration = mpv.double("duration") ?? 0
@@ -209,8 +244,12 @@ enum VideoReader {
 
     /// Contains the date of the file, so that an edited video is read again.
     private static func key(_ path: String, _ maxPixel: Int, _ turns: Int) -> NSString {
+        "\(maxPixel)|\(QuarterTurns.normal(turns))|\(stamp(path))|\(path)" as NSString
+    }
+
+    static func stamp(_ path: String) -> Double {
         let date = (try? FileManager.default.attributesOfItem(atPath: path)[.modificationDate]) as? Date
-        return "\(maxPixel)|\(QuarterTurns.normal(turns))|\(date?.timeIntervalSince1970 ?? 0)|\(path)" as NSString
+        return date?.timeIntervalSince1970 ?? 0
     }
 
     private final class Flag: @unchecked Sendable {

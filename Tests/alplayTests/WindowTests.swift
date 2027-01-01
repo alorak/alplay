@@ -268,6 +268,44 @@ final class WindowTests: XCTestCase {
         try await snapshot("11-smallest")
     }
 
+    /// A song shows its bars instead of a video. A click on them goes there.
+    func testASongShowsItsBars() async throws {
+        let source = Bundle.module.resourceURL!.appending(path: "Fixtures/music")
+        try FileManager.default.copyItem(at: source, to: folder.appending(path: "Müzik"))
+        let songs = try VideoFiles.list(folder: folder.appending(path: "Müzik").path)
+        try await open(videos[0])
+        model.open([URL(fileURLWithPath: songs[0])])
+        try await until { self.player.isSoundOnly && self.player.position > 0.3 }
+        XCTAssertTrue(model.showsSound)
+        XCTAssertTrue(model.canvas.video.isHidden, "no cover and no last video")
+        player.pause()
+        try await Task.sleep(for: .seconds(1))
+        // The card is in the middle; its bars are a little above it.
+        let canvas = model.canvas.convert(model.canvas.bounds, to: nil)
+        let width = min(780, canvas.width - 128) - 48, left = canvas.midX - width / 2
+        let y = canvas.midY + 25
+        for (kind, part) in [(NSEvent.EventType.leftMouseDown, 0.3), (.leftMouseDragged, 0.5), (.leftMouseUp, 0.5)] {
+            mouse(kind, left + width * part, y)
+            try await Task.sleep(for: .milliseconds(60))
+        }
+        try await until { abs(self.player.position - self.player.duration / 2) < 0.6 }
+        try await snapshot("20-song")
+        model.browse()
+        try await snapshot("21-songs")
+        model.toggleBrowsing()
+        delegate.windowWillEnterFullScreen(Notification(name: NSWindow.willEnterFullScreenNotification))
+        try await snapshot("22-song-fullscreen")
+        delegate.windowWillExitFullScreen(Notification(name: NSWindow.willExitFullScreenNotification))
+        player.seek(to: 30)
+        model.select(videos[1])
+        XCTAssertNil(model.library.position(of: songs[0]), "a song starts from its beginning")
+        try await until { self.player.size != nil && !self.model.showsSound && !self.model.canvas.video.isHidden }
+        window.setContentSize(window.minSize)
+        model.select(songs[0])
+        try await until { self.model.showsSound && self.player.isLoaded }
+        try await snapshot("23-song-small")
+    }
+
     // MARK: Helpers
 
     /// Hands on what macOS sent, such as that the app is active now: a test has no event loop.

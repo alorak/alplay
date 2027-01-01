@@ -20,14 +20,14 @@ struct Dialogs {
             let panel = NSOpenPanel()
             panel.canChooseDirectories = true
             panel.allowedContentTypes = VideoFiles.types
-            panel.message = String(localized: "Choose a video or a folder")
+            panel.message = String(localized: "Choose a video, a song or a folder")
             return panel.runModal() == .OK ? panel.urls : []
         },
         chooseFolder: { current in
             let panel = NSOpenPanel()
             panel.canChooseFiles = false
             panel.canChooseDirectories = true
-            panel.message = String(localized: "Choose the folder whose videos you want to see")
+            panel.message = String(localized: "Choose the folder you want to see")
             if let current { panel.directoryURL = URL(fileURLWithPath: current.folderPath) }
             return panel.runModal() == .OK ? panel.url : nil
         },
@@ -42,7 +42,7 @@ struct Dialogs {
             let field = NSTextField(string: name)
             field.frame = NSRect(x: 0, y: 0, width: 260, height: 24)
             let alert = NSAlert()
-            alert.messageText = String(localized: "Rename the video")
+            alert.messageText = String(localized: "Rename the file")
             alert.informativeText = String(localized: "The extension stays the same: .\(ext)")
             alert.accessoryView = field
             alert.addButton(withTitle: String(localized: "Rename"))
@@ -53,7 +53,7 @@ struct Dialogs {
         confirmDeletingLabel: { name, count in
             let alert = NSAlert()
             alert.messageText = String(localized: "Delete the label “\(name)”?")
-            alert.informativeText = String(localized: "It is removed from \(count) video(s). The videos are not deleted.")
+            alert.informativeText = String(localized: "It is removed from \(count) file(s). The files are not deleted.")
             alert.addButton(withTitle: String(localized: "Delete Label")).hasDestructiveAction = true
             alert.addButton(withTitle: String(localized: "Cancel"))
             return alert.runModal() == .alertFirstButtonReturn

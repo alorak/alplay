@@ -1,7 +1,7 @@
 import Foundation
 import UniformTypeIdentifiers
 
-/// Which files count as videos, and the order they are shown in.
+/// Which files alplay plays, and the order they are shown in.
 enum VideoFiles {
     /// Endings that macOS has no type for, or takes for something else.
     private static let endings: Set<String> = [
@@ -16,17 +16,28 @@ enum VideoFiles {
     /// The first bytes decide.
     private static let ambiguous: Set<String> = ["ts", "mts", "tp", "mod", "tod", "dat", "mpv"]
 
+    private static let soundEndings: Set<String> = [
+        "aac", "ac3", "aif", "aifc", "aiff", "amr", "ape", "au", "caf", "dff", "dsf", "dts", "eac3", "flac", "m4a", "m4b", "m4r",
+        "mka", "mp1", "mp2", "mp3", "mpc", "oga", "ogg", "opus", "ra", "snd", "spx", "tak", "thd", "tta", "w64", "wav", "wma", "wv",
+    ]
+
     /// Subtitle files that can be dropped on a video.
     static let subtitleEndings: Set<String> = ["srt", "ass", "ssa", "vtt", "sub", "idx", "sup", "smi", "sbv", "lrc"]
 
     /// For the window that opens files.
     static var types: [UTType] {
-        [.movie, .video] + endings.union(ambiguous).sorted().compactMap { UTType(filenameExtension: $0) }
+        [.movie, .video, .audio] + endings.union(ambiguous).union(soundEndings).sorted().compactMap { UTType(filenameExtension: $0) }
     }
 
     static var subtitleTypes: [UTType] { subtitleEndings.sorted().compactMap { UTType(filenameExtension: $0) } }
 
-    static func isVideo(_ path: String) -> Bool {
+    /// Songs and other sound, by the ending.
+    static func isSound(_ path: String) -> Bool { soundEndings.contains((path as NSString).pathExtension.lowercased()) }
+
+    /// Videos and music.
+    static func isPlayable(_ path: String) -> Bool { isSound(path) || isVideo(path) }
+
+    private static func isVideo(_ path: String) -> Bool {
         let ext = (path as NSString).pathExtension.lowercased()
         guard !ext.isEmpty else { return false }
         if ambiguous.contains(ext) { return startsLikeVideo(path) }
@@ -53,13 +64,13 @@ enum VideoFiles {
             || bytes.starts(with: Array("RIFF".utf8)) && Array(bytes[8..<12]) == Array("CDXA".utf8)
     }
 
-    /// The videos of a folder, sorted like Finder sorts by name.
+    /// The videos and the music of a folder, sorted like Finder sorts by name.
     static func list(folder: String) throws -> [String] {
         try FileManager.default.contentsOfDirectory(atPath: folder)
             .filter { !$0.hasPrefix(".") }
             .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
             .map { (folder as NSString).appendingPathComponent($0) }
-            .filter { isVideo($0) }
+            .filter { isPlayable($0) }
     }
 
     /// The files that are not there. A folder that macOS keeps from alplay does not count.

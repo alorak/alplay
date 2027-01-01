@@ -63,6 +63,7 @@ final class CanvasView: NSView {
             player.unload()
             return hideVideo()
         }
+        if VideoFiles.isSound(path) { hideVideo() }
         player.load(path, at: start, turns: turns)
     }
 

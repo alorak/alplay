@@ -18,15 +18,17 @@ final class FormatTests: XCTestCase {
             let poster = try XCTUnwrap(found, path.fileName)
             XCTAssertGreaterThan(poster.duration, 0.9, path.fileName)
             let turned = path.fileName == "turned.mp4"
-            XCTAssertEqual(poster.image.width > poster.image.height, !turned, path.fileName)
+            let image = try XCTUnwrap(poster.image, path.fileName)
+            XCTAssertEqual(image.width > image.height, !turned, path.fileName)
             // The phone was held so that the right side is up.
             let corners = turned ? ["green", "white", "red", "blue"] : ["red", "green", "blue", "white"]
-            XCTAssertEqual(try Self.corners(of: poster.image), corners, path.fileName)
+            XCTAssertEqual(try Self.corners(of: image), corners, path.fileName)
         }
         let first = await VideoReader.poster(videos[0], maxPixel: 288, turns: 1)
-        XCTAssertEqual(try Self.corners(of: XCTUnwrap(first).image), ["blue", "red", "white", "green"], "turned to the right in alplay")
+        XCTAssertEqual(try Self.corners(of: XCTUnwrap(first?.image)), ["blue", "red", "white", "green"], "turned to the right in alplay")
         let sound = await VideoReader.poster(Self.folder.appending(path: "sound.mp4").path, maxPixel: 288)
-        XCTAssertNil(sound)
+        XCTAssertNil(sound?.image)
+        XCTAssertGreaterThan(sound?.levels.max() ?? 0, 0.9, "a video file with sound alone gets the bars of a song")
     }
 
     func testEveryFormatPlays() async throws {
@@ -48,6 +50,31 @@ final class FormatTests: XCTestCase {
         player.load(Self.folder.appending(path: "sound.mp4").path, at: nil, turns: 0)
         try await until("sound alone opens") { results == [true] && !player.tracks.isEmpty }
         XCTAssertNil(player.size)
+        XCTAssertTrue(player.isSoundOnly)
+    }
+
+    /// Eight seconds: silence, loud, silence, half as loud.
+    func testEverySoundFormatHasItsBarsAndPlays() async throws {
+        let folder = Self.folder.deletingLastPathComponent().appending(path: "music")
+        let songs = try VideoFiles.list(folder: folder.path).filter { $0.fileName != "01 ritim.mp3" }
+        XCTAssertEqual(songs.count, 12)
+        let player = Player(), layer = VideoLayer(core: player.core)
+        defer { layer.disconnect(); player.shutDown() }
+        player.setVolume(0)
+        for path in songs {
+            let name = path.fileName
+            let found = await VideoReader.poster(path, maxPixel: 288)
+            let poster = try XCTUnwrap(found, name)
+            XCTAssertNil(poster.image, "\(name): the cover is not shown")
+            XCTAssertEqual(poster.duration, 8, accuracy: 0.7, name)
+            let bars = SoundReader.bars(16, of: poster.levels)
+            for (index, expected) in [(1, 0), (6, 1), (9, 0), (14, 0.57)] as [(Int, Float)] {
+                XCTAssertEqual(bars[index], expected, accuracy: 0.12, "\(name), bar \(index): \(bars)")
+            }
+            player.load(path, at: nil, turns: 0)
+            try await until("\(name) plays") { player.isSoundOnly && player.position > 0.3 }
+            XCTAssertNil(player.size, name)
+        }
     }
 
     func testReadsTheDurationsForSorting() throws {

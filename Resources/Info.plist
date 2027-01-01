@@ -18,12 +18,12 @@
 	<key>NSPrincipalClass</key><string>NSApplication</string>
 	<key>NSHumanReadableCopyright</key><string>© 2027 Ali Orhun Akkirman</string>
 	<!-- Shown when macOS asks for a folder; translated in InfoPlist.strings. -->
-	<key>NSDesktopFolderUsageDescription</key><string>To show the other videos on your Desktop.</string>
-	<key>NSDocumentsFolderUsageDescription</key><string>To show the other videos in your Documents folder.</string>
-	<key>NSDownloadsFolderUsageDescription</key><string>To show the other videos in your Downloads folder.</string>
-	<key>NSRemovableVolumesUsageDescription</key><string>To show the videos on this disk.</string>
-	<key>NSNetworkVolumesUsageDescription</key><string>To show the videos on this network disk.</string>
-	<key>NSFileProviderDomainUsageDescription</key><string>To show the videos in this cloud folder.</string>
+	<key>NSDesktopFolderUsageDescription</key><string>To show the other files on your Desktop.</string>
+	<key>NSDocumentsFolderUsageDescription</key><string>To show the other files in your Documents folder.</string>
+	<key>NSDownloadsFolderUsageDescription</key><string>To show the other files in your Downloads folder.</string>
+	<key>NSRemovableVolumesUsageDescription</key><string>To show the files on this disk.</string>
+	<key>NSNetworkVolumesUsageDescription</key><string>To show the files on this network disk.</string>
+	<key>NSFileProviderDomainUsageDescription</key><string>To show the files in this cloud folder.</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -57,6 +57,23 @@
 				<string>com.alorak.alplay.vob</string>
 				<string>com.alorak.alplay.recording</string>
 				<string>com.alorak.alplay.stream</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key><string>Music</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.audio</string>
+				<string>public.mp3</string>
+				<string>com.microsoft.waveform-audio</string>
+				<string>com.apple.m4a-audio</string>
+				<string>org.xiph.flac</string>
+				<string>org.xiph.ogg-audio</string>
+				<string>org.xiph.opus</string>
+				<string>com.microsoft.windows-media-wma</string>
+				<string>com.alorak.alplay.sound</string>
 			</array>
 		</dict>
 		<dict>
@@ -187,6 +204,46 @@
 			<dict>
 				<key>public.filename-extension</key><array><string>h264</string><string>264</string><string>h265</string><string>265</string><string>hevc</string><string>ivf</string><string>obu</string></array>
 				<key>public.mime-type</key><string>video/h264</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key><string>org.xiph.ogg-audio</string>
+			<key>UTTypeDescription</key><string>Ogg Audio</string>
+			<key>UTTypeConformsTo</key><array><string>public.audio</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key><array><string>ogg</string><string>oga</string><string>spx</string></array>
+				<key>public.mime-type</key><string>audio/ogg</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key><string>org.xiph.opus</string>
+			<key>UTTypeDescription</key><string>Opus Audio</string>
+			<key>UTTypeConformsTo</key><array><string>public.audio</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key><array><string>opus</string></array>
+				<key>public.mime-type</key><string>audio/opus</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key><string>com.microsoft.windows-media-wma</string>
+			<key>UTTypeDescription</key><string>Windows Media Audio</string>
+			<key>UTTypeConformsTo</key><array><string>public.audio</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key><array><string>wma</string></array>
+				<key>public.mime-type</key><string>audio/x-ms-wma</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key><string>com.alorak.alplay.sound</string>
+			<key>UTTypeDescription</key><string>Audio</string>
+			<key>UTTypeConformsTo</key><array><string>public.audio</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key><array><string>ape</string><string>wv</string><string>tta</string><string>tak</string><string>mka</string><string>mpc</string><string>dsf</string><string>dff</string><string>dts</string><string>thd</string><string>ra</string><string>w64</string></array>
+				<key>public.mime-type</key><string>audio/x-other</string>
 			</dict>
 		</dict>
 	</array>

@@ -36,7 +36,7 @@ struct PermissionNotice: View {
                 .font(.system(size: isCompact ? 20 : 38, weight: .light)).foregroundStyle(Theme.faint)
             Text(String(localized: "This folder needs permission"))
                 .font(.system(size: isCompact ? 12 : 16, weight: .bold)).foregroundStyle(Theme.text)
-            Text(String(localized: "macOS does not let alplay see the videos here. Find alplay in System Settings and turn this folder on."))
+            Text(String(localized: "macOS does not let alplay see the files here. Find alplay in System Settings and turn this folder on."))
                 .font(.system(size: isCompact ? 11 : 13)).lineSpacing(3).foregroundStyle(Theme.muted)
                 .frame(maxWidth: 400)
                 .fixedSize(horizontal: false, vertical: true)

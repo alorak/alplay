@@ -99,6 +99,12 @@ final class AppModel {
         }
     }
 
+    /// The open file is a song. Known from its name while it opens, so that the window does not jump.
+    var showsSound: Bool {
+        guard let current, !isUnreadable else { return false }
+        return player.isLoaded ? player.isSoundOnly || (player.tracks.isEmpty && VideoFiles.isSound(current)) : VideoFiles.isSound(current)
+    }
+
     /// The videos of the open tab.
     var items: [String] { tab == .folder ? folderItems : marked }
 
@@ -281,7 +287,7 @@ final class AppModel {
             return player.addSubtitles(subtitles.filePath)
         }
         let videos = urls.filter(\.isFileURL).map(\.filePath)
-            .filter { VideoFiles.isVideo($0) && FileManager.default.fileExists(atPath: $0) }
+            .filter { VideoFiles.isPlayable($0) && FileManager.default.fileExists(atPath: $0) }
         if videos.count > 1 { return openSeveral(videos) }
         guard let url = urls.first(where: \.isFileURL) else { return }
         let path = url.filePath
@@ -296,17 +302,17 @@ final class AppModel {
                     return showBlockedFolder(path)
                 } catch { return say(error.localizedDescription) }
                 guard let first = folderSort.apply(to: found.paths, info: found.info).first else {
-                    return say(String(localized: "There are no videos in this folder."))
+                    return say(String(localized: "There are no videos or music in this folder."))
                 }
                 tab = .folder
                 select(first)
                 if asGrid { browse() }
             }
-        } else if VideoFiles.isVideo(path) {
+        } else if VideoFiles.isPlayable(path) {
             tab = .folder
             select(path)
         } else {
-            say(String(localized: "alplay only opens videos."))
+            say(String(localized: "alplay only opens videos and music."))
         }
     }
 
@@ -321,7 +327,7 @@ final class AppModel {
         selectionAnchor = first
         browsed = first
         let count = videos.count - here.count
-        if count > 0 { say(String(localized: "\(count) videos in other folders were left out")) }
+        if count > 0 { say(String(localized: "\(count) files in other folders were left out")) }
     }
 
     func chooseFile() {
@@ -470,10 +476,11 @@ final class AppModel {
     // MARK: Playing
 
     /// Where the open video is left, so that it goes on from there the next time.
-    /// Near its start or its end it begins again.
+    /// Near its start or its end it begins again, and so does a song.
     func rememberPosition() {
         guard let current, player.isLoaded else { return }
         let position = player.position, isMiddle = position > 10 && position < player.duration - 10 && !player.isEnded
+            && (!player.isSoundOnly || player.duration > 600)
         library.setPosition(isMiddle ? position.rounded() : nil, of: current)
     }
 
@@ -499,7 +506,7 @@ final class AppModel {
     }
 
     func nextSubtitles() {
-        guard !player.tracks(.sub).isEmpty else { return say(String(localized: "This video has no subtitles")) }
+        guard !player.tracks(.sub).isEmpty else { return say(String(localized: "There are no subtitles")) }
         let name = player.nextSubtitles()?.name ?? String(localized: "Off")
         say(String(localized: "Subtitles: \(name)"))
     }
@@ -510,7 +517,7 @@ final class AppModel {
 
     func changeSpeed(by step: Int) {
         player.changeSpeed(by: step)
-        let name = PlayerBar.name(player.speed)
+        let name = SpeedMenu.name(player.speed)
         say(String(localized: "Speed: \(name)"))
     }
 

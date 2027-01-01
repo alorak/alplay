@@ -55,7 +55,7 @@ extension AppModel {
         pasteboard.clearContents()
         pasteboard.writeObjects(paths.map { URL(fileURLWithPath: $0) as NSURL })
         let count = paths.count
-        say(count == 1 ? String(localized: "Video copied") : String(localized: "\(count) videos copied"))
+        say(count == 1 ? String(localized: "File copied") : String(localized: "\(count) files copied"))
     }
 
     func copyPath(_ paths: [String]) {
@@ -114,12 +114,12 @@ extension AppModel {
         }
         let count = moved.count
         guard !trashed.isEmpty else {
-            return say(count == 1 ? String(localized: "Moved to Trash") : String(localized: "\(count) videos moved to Trash"))
+            return say(count == 1 ? String(localized: "Moved to Trash") : String(localized: "\(count) files moved to Trash"))
         }
         undo.registerUndo(withTarget: self) { model in MainActor.assumeIsolated { model.putBack(trashed) } }
         undo.setActionName(String(localized: "Move to Trash"))
         say(count == 1 ? String(localized: "Moved to Trash. Press ⌘Z to undo")
-                       : String(localized: "\(count) videos moved to Trash. Press ⌘Z to undo"))
+                       : String(localized: "\(count) files moved to Trash. Press ⌘Z to undo"))
     }
 
     private func putBack(_ trashed: [Trashed]) {

@@ -52,7 +52,7 @@ final class VideoMenu: NSMenu, NSMenuDelegate {
         var items: [NSMenuItem] = []
         if !isOne {
             let count = paths.count
-            let title = NSMenuItem(title: String(localized: "\(count) videos"), action: nil, keyEquivalent: "")
+            let title = NSMenuItem(title: String(localized: "\(count) files"), action: nil, keyEquivalent: "")
             title.isEnabled = false
             items += [title, .separator()]
         }

@@ -27,7 +27,7 @@ struct VideoInfo: Sendable {
         add(String(localized: "Kind"), UTType(filenameExtension: ext)?.localizedDescription ?? ext.uppercased())
         if let facts {
             if facts.duration > 0 { add(String(localized: "Duration"), facts.duration.clock) }
-            add(String(localized: "Dimensions"), "\(Int(facts.size.width)) × \(Int(facts.size.height))")
+            if facts.size.width > 0 { add(String(localized: "Dimensions"), "\(Int(facts.size.width)) × \(Int(facts.size.height))") }
             if let rate = facts.framesPerSecond, rate > 0 {
                 let rate = rate.formatted(.number.precision(.fractionLength(0...2)))
                 add(String(localized: "Frame rate"), String(localized: "\(rate) per second"))
@@ -35,7 +35,7 @@ struct VideoInfo: Sendable {
             let range = ["pq": "HDR10", "hlg": "HLG"][facts.gamma ?? ""]
             add(String(localized: "Video"), [facts.videoCodec.map(codec), range].compactMap { $0 }.joined(separator: " · "))
             let audio = facts.tracks.filter { $0.kind == .audio }.map { track in
-                ([track.codec.map(codec), channels(track.channels)] + [track.language == nil && track.title == nil ? nil : track.name])
+                ([track.codec.map(codec), channels(track.channels), rate(track.sampleRate)] + [track.language == nil && track.title == nil ? nil : track.name])
                     .compactMap { $0 }.joined(separator: " · ")
             }
             add(String(localized: "Sound"), audio.joined(separator: "\n"))
@@ -52,6 +52,9 @@ struct VideoInfo: Sendable {
 
         let metadata = Dictionary((facts?.metadata ?? [:]).map { ($0.key.lowercased(), $0.value) }) { first, _ in first }
         add(String(localized: "Title"), metadata["title"])
+        add(String(localized: "Artist"), metadata["artist"] ?? metadata["album_artist"])
+        add(String(localized: "Album"), metadata["album"])
+        add(String(localized: "Year"), (metadata["date"] ?? metadata["year"]).map { String($0.prefix(4)) })
         let recorded = metadata["com.apple.quicktime.creationdate"] ?? metadata["creation_time"]
         add(String(localized: "Recorded"), recorded.flatMap(date)?.formatted(date: .long, time: .shortened))
         add(String(localized: "Created"), (attributes[.creationDate] as? Date)?.formatted(date: .long, time: .shortened))
@@ -67,9 +70,14 @@ struct VideoInfo: Sendable {
     static func codec(_ name: String) -> String {
         let known = ["h264": "H.264", "hevc": "H.265 (HEVC)", "mpeg4": "MPEG-4", "mpeg2video": "MPEG-2", "mpeg1video": "MPEG-1",
                      "prores": "ProRes", "dvvideo": "DV", "msmpeg4v3": "DivX 3", "theora": "Theora", "mjpeg": "Motion JPEG",
-                     "vorbis": "Vorbis", "opus": "Opus", "truehd": "TrueHD", "eac3": "Dolby Digital Plus", "ac3": "Dolby Digital"]
+                     "alac": "Apple Lossless", "ape": "Monkey's Audio", "wavpack": "WavPack", "vorbis": "Vorbis", "opus": "Opus", "truehd": "TrueHD", "eac3": "Dolby Digital Plus", "ac3": "Dolby Digital"]
         if name.hasPrefix("pcm") { return "PCM" }
         return known[name] ?? name.replacingOccurrences(of: "_", with: " ").uppercased()
+    }
+
+    /// "44.1 kHz"
+    private static func rate(_ hertz: Int?) -> String? {
+        hertz.map { (Double($0) / 1000).formatted(.number.precision(.fractionLength(0...1))) + " kHz" }
     }
 
     private static func channels(_ count: Int?) -> String? {
@@ -153,7 +161,7 @@ private struct InfoTitle: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(String(localized: "INFO")).font(.system(size: 10, weight: .bold)).tracking(1).foregroundStyle(Theme.accentText)
-            Text(path?.fileName ?? String(localized: "No video"))
+            Text(path?.fileName ?? String(localized: "No file"))
                 .font(.system(size: size, weight: .bold))
                 .foregroundStyle(Theme.text)
                 .lineLimit(2)

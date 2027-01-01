@@ -114,6 +114,7 @@ struct Track: Identifiable, Equatable, Sendable {
     let language: String?
     let codec: String?
     let channels: Int?
+    let sampleRate: Int?
     let isExternal: Bool
     let isSelected: Bool
     /// How far the file says it must be turned, clockwise: phones record sideways.
@@ -121,13 +122,16 @@ struct Track: Identifiable, Equatable, Sendable {
 
     init?(_ value: Any) {
         guard let map = value as? [String: Any], let id = map["id"] as? Int,
-              let kind = (map["type"] as? String).flatMap(Kind.init) else { return nil }
+              let kind = (map["type"] as? String).flatMap(Kind.init),
+              // The cover of a song is not a video.
+              map["albumart"] as? Bool != true else { return nil }
         self.id = id
         self.kind = kind
         title = map["title"] as? String
         language = map["lang"] as? String
         codec = map["codec"] as? String
         channels = map["demux-channel-count"] as? Int
+        sampleRate = map["demux-samplerate"] as? Int
         isExternal = map["external"] as? Bool ?? false
         isSelected = map["selected"] as? Bool ?? false
         degrees = map["demux-rotation"] as? Int ?? 0

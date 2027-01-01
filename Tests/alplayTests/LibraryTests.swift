@@ -73,12 +73,12 @@ final class LibraryTests: XCTestCase {
     }
 
     func testListsOnlyVideosInFinderOrder() throws {
-        for name in ["10.mkv", "2.MP4", "a.webm", "foto.jpg", "not.txt", ".gizli.mp4", "ş.avi", "kod.ts", "go.mod"] { _ = try make(name) }
+        for name in ["10.mkv", "2.MP4", "a.webm", "foto.jpg", "not.txt", ".gizli.mp4", "ş.avi", "kod.ts", "go.mod", "şarkı.MP3", "ses.wav", "nota.mid"] { _ = try make(name) }
         var stream = [UInt8](repeating: 0, count: 400)
         stream[0] = 0x47
         stream[188] = 0x47
         try Data(stream).write(to: folder.appending(path: "tv.ts"))
-        XCTAssertEqual(try VideoFiles.list(folder: folder.path).map(\.fileName), ["2.MP4", "10.mkv", "a.webm", "ş.avi", "tv.ts"],
+        XCTAssertEqual(try VideoFiles.list(folder: folder.path).map(\.fileName), ["2.MP4", "10.mkv", "a.webm", "ses.wav", "ş.avi", "şarkı.MP3", "tv.ts"],
                        "TypeScript and Go files are not videos")
     }
 

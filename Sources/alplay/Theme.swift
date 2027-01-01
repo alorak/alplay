@@ -10,6 +10,8 @@ enum Theme {
     static let surface2 = Color(nsColor: dynamic(0xf8fafd, 0x212937))
     static let surface3 = Color(nsColor: dynamic(0xf0f3f9, 0x2c3648))
     static let count = Color(nsColor: dynamic(0xe1e7f1, 0x3a465c))
+    /// The part of a song that is still to come.
+    static let soundRest = Color(nsColor: dynamic(0xb9c4d8, 0x56657f))
     static let border = Color(nsColor: dynamic(0xe3e8f1, 0x2e384a))
     static let text = Color(nsColor: dynamic(0x18233a, 0xe6ebf4))
     static let text2 = Color(nsColor: dynamic(0x56647d, 0xc3cddd))

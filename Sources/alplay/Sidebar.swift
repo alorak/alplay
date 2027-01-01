@@ -189,9 +189,9 @@ struct Sidebar: View {
 
     private var empty: some View {
         switch model.tab {
-        case .folder: hint(String(localized: "Open a video to see the others in its folder here."))
-        case .star: hint(String(localized: "Videos you star are collected here. Press S to star one."))
-        case .label: hint(String(localized: "Videos you label appear here, whichever folder they are in. Press L to label one."))
+        case .folder: hint(String(localized: "Open a file to see the others in its folder here."))
+        case .star: hint(String(localized: "Files you star are collected here. Press S to star one."))
+        case .label: hint(String(localized: "Files you label appear here, whichever folder they are in. Press L to label one."))
         }
     }
 

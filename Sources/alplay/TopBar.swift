@@ -36,7 +36,7 @@ struct TopBar: View {
     }
 
     private static func videos(_ count: Int, selected: Int) -> String {
-        let all = count == 1 ? String(localized: "1 video") : String(localized: "\(count) videos")
+        let all = count == 1 ? String(localized: "1 file") : String(localized: "\(count) files")
         guard selected > 0 else { return all }
         let count = selected
         return all + " · " + String(localized: "\(count) selected")
@@ -88,7 +88,7 @@ struct TopBar: View {
         .frame(maxWidth: 200, alignment: .leading)
         .fixedSize(horizontal: true, vertical: false)
         .allowsHitTesting(!model.isBrowsing)
-        .help(model.isBrowsing ? "" : String(localized: "Show all videos (Esc)"))
+        .help(model.isBrowsing ? "" : String(localized: "Show all files (Esc)"))
     }
 
     private var sortMenu: some View {

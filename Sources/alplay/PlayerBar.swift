@@ -39,24 +39,13 @@ struct PlayerBar: View {
                            : player.isPlaying ? String(localized: "Pause (Space)") : String(localized: "Play (Space)")) { player.togglePlaying() }
             IconButton(symbol: "gobackward.10", help: String(localized: "10 seconds back")) { player.seek(by: -10) }
             IconButton(symbol: "goforward.10", help: String(localized: "10 seconds on")) { player.seek(by: 10) }
-            HStack(spacing: 2) {
-                IconButton(symbol: speaker, help: player.isMuted ? String(localized: "Sound on (M)") : String(localized: "Mute (M)")) { player.toggleMute() }
-                if isWide { VolumeSlider(player: player).frame(width: 76) }
-            }
+            VolumeControl(player: player, isWide: isWide)
             Spacer(minLength: 6)
             subtitles
             if player.tracks(.audio).count > 1 { audio }
-            speed
-            IconButton(symbol: model.isFullScreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", isBoxed: true,
-                       help: model.isFullScreen ? String(localized: "Leave full screen (Esc)") : String(localized: "Full screen (double-click or F)")) {
-                model.toggleFullScreen()
-            }
+            SpeedMenu(player: player)
+            FullScreenButton(model: model)
         }
-    }
-
-    private var speaker: String {
-        if player.isMuted || player.volume == 0 { return "speaker.slash.fill" }
-        return player.volume < 34 ? "speaker.wave.1.fill" : player.volume < 67 ? "speaker.wave.2.fill" : "speaker.wave.3.fill"
     }
 
     // MARK: Menus
@@ -92,8 +81,40 @@ struct PlayerBar: View {
             .help(help)
             .accessibilityLabel(help)
     }
+}
 
-    private var speed: some View {
+struct FullScreenButton: View {
+    let model: AppModel
+
+    var body: some View {
+        IconButton(symbol: model.isFullScreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", isBoxed: true,
+                   help: model.isFullScreen ? String(localized: "Leave full screen (Esc)") : String(localized: "Full screen (double-click or F)")) {
+            model.toggleFullScreen()
+        }
+    }
+}
+
+struct VolumeControl: View {
+    let player: Player
+    let isWide: Bool
+
+    var body: some View {
+        HStack(spacing: 2) {
+            IconButton(symbol: speaker, help: player.isMuted ? String(localized: "Sound on (M)") : String(localized: "Mute (M)")) { player.toggleMute() }
+            if isWide { VolumeSlider(player: player).frame(width: 76) }
+        }
+    }
+
+    private var speaker: String {
+        if player.isMuted || player.volume == 0 { return "speaker.slash.fill" }
+        return player.volume < 34 ? "speaker.wave.1.fill" : player.volume < 67 ? "speaker.wave.2.fill" : "speaker.wave.3.fill"
+    }
+}
+
+struct SpeedMenu: View {
+    let player: Player
+
+    var body: some View {
         Menu {
             Picker(String(localized: "Speed"), selection: Binding { player.speed } set: { player.setSpeed($0) }) {
                 ForEach(Player.speeds, id: \.self) { Text(Self.name($0)) }
@@ -142,16 +163,7 @@ private struct Scrubber: View {
             }
             .overlay(alignment: .topLeading) {
                 if let hovered, player.duration > 0 {
-                    Text(time(at: hovered, width).clock)
-                        .font(.system(size: 11, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 4)
-                        .background(Color(nsColor: Theme.dynamic(0x263450, 0x35435c)), in: .rect(cornerRadius: 6))
-                        .fixedSize()
-                        .frame(width: 0)
-                        .offset(x: min(width - 24, max(24, hovered)), y: -25)
-                        .allowsHitTesting(false)
+                    TimeTip(time: time(at: hovered, width), x: hovered, width: width, y: -25)
                 }
             }
         }
@@ -164,6 +176,27 @@ private struct Scrubber: View {
 
     private func time(at x: CGFloat, _ width: CGFloat) -> Double {
         width > 0 ? player.duration * Double(min(1, max(0, x / width))) : 0
+    }
+}
+
+/// The time under the mouse.
+struct TimeTip: View {
+    let time: Double
+    let x: CGFloat
+    let width: CGFloat
+    let y: CGFloat
+
+    var body: some View {
+        Text(time.clock)
+            .font(.system(size: 11, weight: .semibold).monospacedDigit())
+            .foregroundStyle(.white)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 4)
+            .background(Color(nsColor: Theme.dynamic(0x263450, 0x35435c)), in: .rect(cornerRadius: 6))
+            .fixedSize()
+            .frame(width: 0)
+            .offset(x: min(width - 24, max(24, x)), y: y)
+            .allowsHitTesting(false)
     }
 }
 

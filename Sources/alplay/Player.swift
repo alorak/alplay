@@ -37,7 +37,9 @@ final class Player {
     @ObservationIgnored private var entry: Int?
     @ObservationIgnored private var hasStarted = false
     @ObservationIgnored private var shape = (width: 0, height: 0, degrees: 0)
-    @ObservationIgnored private var awake: NSObjectProtocol?
+    @ObservationIgnored private var awake: (activity: NSObjectProtocol, isForSound: Bool)?
+    /// The last time that mpv told, and when.
+    @ObservationIgnored private var tick = (time: 0.0, at: 0.0)
     @ObservationIgnored private var isShutDown = false
     @ObservationIgnored private let bell = Bell()
 
@@ -115,6 +117,16 @@ final class Player {
         core.destroy()
     }
 
+    /// The file has sound but no picture, such as a song.
+    var isSoundOnly: Bool { isLoaded && !tracks.isEmpty && tracks(.video).isEmpty }
+
+    /// The position between two messages of mpv, for what moves smoothly.
+    var now: Double {
+        guard isPlaying, !isCovered, !isEnded else { return position }
+        let time = tick.time + min(0.5, CACurrentMediaTime() - tick.at) * speed
+        return duration > 0 ? min(duration, time) : time
+    }
+
     // MARK: Opening
 
     func load(_ path: String, at start: Double?, turns: Int) {
@@ -142,6 +154,7 @@ final class Player {
         isEnded = false
         position = 0
         duration = 0
+        tick = (0, CACurrentMediaTime())
         scrubbed = nil
         tracks = []
         shape = (0, 0, 0)
@@ -176,13 +189,16 @@ final class Player {
         stayAwake(isRunning && !isEnded)
     }
 
-    /// The screen does not go dark during a video.
+    /// The screen does not go dark during a video. For a song only the computer stays awake.
     private func stayAwake(_ isOn: Bool) {
+        let isForSound = isSoundOnly
+        if let awake, !isOn || awake.isForSound != isForSound {
+            ProcessInfo.processInfo.endActivity(awake.activity)
+            self.awake = nil
+        }
         if isOn, awake == nil {
-            awake = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleDisplaySleepDisabled], reason: "Playing a video")
-        } else if !isOn, let activity = awake {
-            ProcessInfo.processInfo.endActivity(activity)
-            awake = nil
+            let options: ProcessInfo.ActivityOptions = isForSound ? .userInitiated : [.userInitiated, .idleDisplaySleepDisabled]
+            awake = (ProcessInfo.processInfo.beginActivity(options: options, reason: "Playing"), isForSound)
         }
     }
 
@@ -192,6 +208,7 @@ final class Player {
         guard isLoaded else { return }
         let time = max(0, duration > 0 ? min(time, duration) : time)
         position = time
+        tick = (time, CACurrentMediaTime())
         core.send(["seek", "\(time)", "absolute\(isExact ? "+exact" : "+keyframes")"])
     }
 
@@ -311,6 +328,7 @@ final class Player {
         switch property {
         case .position:
             guard let time = data?.load(as: Double.self), scrubbed == nil else { return }
+            tick = (max(0, time), CACurrentMediaTime())
             // The clock need not follow every frame.
             if abs(time - position) >= 0.1 || !isPlaying || isEnded { position = max(0, time) }
         case .duration: duration = data?.load(as: Double.self) ?? 0
@@ -332,6 +350,7 @@ final class Player {
             guard tracks != self.tracks else { return }
             self.tracks = tracks
             if !tracks.isEmpty, self.tracks(.video).isEmpty { onSoundOnly() }
+            stayAwake(isPlaying && !isCovered && !isEnded)
         }
     }
 

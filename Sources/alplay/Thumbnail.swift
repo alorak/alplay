@@ -61,8 +61,8 @@ struct Thumbnail: View {
     }
 
     @ViewBuilder private var video: some View {
-        if let poster {
-            Image(decorative: poster.image, scale: 2)
+        if let poster, let image = poster.image {
+            Image(decorative: image, scale: 2)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .overlay(alignment: .bottomTrailing) { if poster.duration >= 1 { length(poster.duration) } }
@@ -74,6 +74,18 @@ struct Thumbnail: View {
                 }
                 .overlay(alignment: .topTrailing) { if model.library.isStarred(path) { star } }
                 .shadow(color: Theme.shadow, radius: 3, y: 2)
+        } else if let poster {
+            Canvas { context, size in
+                let bars = SoundMark.path(SoundReader.bars(Int(size.width / 5), of: poster.levels), in: size, thickness: 2.5)
+                context.fill(bars, with: .color(Theme.accentText))
+            }
+            .padding(.horizontal, 10)
+            .padding(.top, 12)
+            .padding(.bottom, 24)
+            .background(isCurrent ? Theme.surface : Theme.surface3, in: .rect(cornerRadius: 6))
+            .overlay { RoundedRectangle(cornerRadius: 6).stroke(isCurrent ? Color(nsColor: NSColor(hex: 0x4c72ef)) : Theme.border, lineWidth: isCurrent ? 2 : 1) }
+            .overlay(alignment: .bottomTrailing) { if poster.duration >= 1 { length(poster.duration) } }
+            .overlay(alignment: .topTrailing) { if model.library.isStarred(path) { star } }
         } else {
             RoundedRectangle(cornerRadius: 3).fill(Theme.surface3)
                 .overlay {

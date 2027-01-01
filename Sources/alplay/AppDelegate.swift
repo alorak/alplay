@@ -215,7 +215,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             return !model.subjects.isEmpty
         case #selector(selectAll(_:)): return model.isBrowsing && !model.items.isEmpty
         case #selector(browse):
-            item.title = model.isBrowsing ? String(localized: "Back to Video") : String(localized: "Show All Videos")
+            item.title = model.isBrowsing ? String(localized: "Back to the Player") : String(localized: "Show All Files")
             return model.current != nil
         case #selector(zoomIn), #selector(zoomOut), #selector(usualSize): return model.isBrowsing
         case #selector(togglePlaying):
@@ -302,9 +302,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             item(String(localized: "Usual Speed"), #selector(usualSpeed), "0", [.command, .option]),
             .separator(),
             item(String(localized: "Add Subtitle File…"), #selector(addSubtitles)),
-            item(String(localized: "Go On with the Next Video"), #selector(togglePlaysNext)),
+            item(String(localized: "Go On with the Next File"), #selector(togglePlaysNext)),
         ])
-        add(String(localized: "Video"), [
+        add(String(localized: "Media"), [
             item(String(localized: "Previous"), #selector(previous), "[" ),
             item(String(localized: "Next"), #selector(next), "]"),
             .separator(),
@@ -320,7 +320,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             item(String(localized: "Smaller Thumbnails"), #selector(zoomOut), "-"),
             item(String(localized: "Usual Size"), #selector(usualSize), "0"),
             .separator(),
-            item(String(localized: "Show All Videos"), #selector(browse), "g"),
+            item(String(localized: "Show All Files"), #selector(browse), "g"),
             item(String(localized: "Hide Sidebar"), #selector(toggleSidebar), "b"),
             item(String(localized: "Show Info at the Side"), #selector(toggleInfoSidebar), "i", [.command, .option]),
             item(String(localized: "Full Screen"), #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),

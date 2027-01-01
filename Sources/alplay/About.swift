@@ -30,14 +30,14 @@ struct AboutView: View {
             }
             .padding(.bottom, 14)
 
-            paragraph(String(localized: "A fast, simple video player that works entirely on your computer and plays nearly every format. Browse the videos of a folder, star your favourites, and bring videos of different folders together with coloured labels. Your files never leave your computer."))
+            paragraph(String(localized: "A fast, simple player for videos and music that works entirely on your computer and plays nearly every format. Browse the files of a folder, star your favourites, and bring files of different folders together with coloured labels. Your files never leave your computer."))
 
             heading(String(localized: "Source code"))
             paragraph(String(localized: "alplay is open source under the MIT License. The source code and a place to report problems or suggest ideas are on GitHub."))
             link("github.com/alorak/alplay", "https://github.com/alorak/alplay")
 
             heading(String(localized: "Made with"))
-            paragraph(String(localized: "alplay plays videos with mpv and FFmpeg, free software under the LGPL. Their licences are in the app."))
+            paragraph(String(localized: "alplay plays your files with mpv and FFmpeg, free software under the LGPL. Their licences are in the app."))
             Button { NSWorkspace.shared.open(Self.licences) } label: {
                 Text(String(localized: "Show the licences")).font(.system(size: 13, weight: .semibold)).underline().foregroundStyle(Theme.accentText)
             }
