@@ -69,6 +69,11 @@ final class Player {
         private var hasRung = false
         weak var player: Player?
 
+        /// mpv calls it from threads of its own.
+        static let wake: @convention(c) (UnsafeMutableRawPointer?) -> Void = {
+            Unmanaged<Bell>.fromOpaque($0!).takeUnretainedValue().ring()
+        }
+
         func ring() {
             guard lock.withLock({ defer { hasRung = true }; return !hasRung }) else { return }
             DispatchQueue.main.async {
@@ -94,9 +99,7 @@ final class Player {
         ]) else { fatalError("mpv could not be started") }
         self.core = core
         bell.player = self
-        mpv_set_wakeup_callback(core.handle, {
-            Unmanaged<Bell>.fromOpaque($0!).takeUnretainedValue().ring()
-        }, Unmanaged.passUnretained(bell).toOpaque())
+        mpv_set_wakeup_callback(core.handle, Bell.wake, Unmanaged.passUnretained(bell).toOpaque())
     }
 
     /// The layer must have let go of mpv before.

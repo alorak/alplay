@@ -18,6 +18,9 @@ jobs:
         run: swift build --build-tests
       - name: Test
         run: mkdir -p out/snapshots && ALPLAY_SNAPSHOTS="$PWD/out/snapshots" swift test
+      - name: Crash reports
+        if: failure()
+        run: for f in ~/Library/Logs/DiagnosticReports/*.ips; do python3 -c "import json,sys;t=open(sys.argv[1]).read().split(chr(10),1)[1];d=json.loads(t);print(d.get('exception'),d.get('asi'));h=[x for x in d['threads'] if x.get('triggered')][0];[print(d['usedImages'][f['imageIndex']].get('name'),f.get('symbol'),f.get('sourceFile'),f.get('sourceLine')) for f in h['frames'][:25]]" "$f" || true; done
       - name: App
         run: ./scripts/build.sh --dmg
       - uses: actions/upload-artifact@v4
