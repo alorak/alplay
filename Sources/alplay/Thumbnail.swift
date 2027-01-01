@@ -107,7 +107,7 @@ struct Thumbnail: View {
     }
 
     private func length(_ duration: Double) -> some View {
-        Text(duration.clock)
+        Text(duration.rounded().clock)
             .font(.system(size: 10, weight: .bold).monospacedDigit())
             .foregroundStyle(.white)
             .padding(.horizontal, 5)

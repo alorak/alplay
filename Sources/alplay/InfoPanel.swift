@@ -26,7 +26,7 @@ struct VideoInfo: Sendable {
         add(String(localized: "Folder"), path.folderPath)
         add(String(localized: "Kind"), UTType(filenameExtension: ext)?.localizedDescription ?? ext.uppercased())
         if let facts {
-            if facts.duration > 0 { add(String(localized: "Duration"), facts.duration.clock) }
+            if facts.duration > 0 { add(String(localized: "Duration"), facts.duration.rounded().clock) }
             if facts.size.width > 0 { add(String(localized: "Dimensions"), "\(Int(facts.size.width)) × \(Int(facts.size.height))") }
             if let rate = facts.framesPerSecond, rate > 0 {
                 let rate = rate.formatted(.number.precision(.fractionLength(0...2)))
