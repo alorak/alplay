@@ -96,11 +96,6 @@ final class AppModel {
             self.isUnreadable = !isReadable
             self.isVideoBlocked = !isReadable && self.current.map { Permission.isMissing(for: $0) } ?? false
         }
-        canvas.onZoom = { [weak self] percent, fits in
-            guard let self else { return }
-            if self.zoomPercent != percent { self.zoomPercent = percent }
-            if self.fits != fits { self.fits = fits }
-        }
     }
 
     /// The videos of the open tab.
