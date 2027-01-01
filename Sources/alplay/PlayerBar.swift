@@ -11,7 +11,7 @@ struct PlayerBar: View {
             HStack(spacing: 10) {
                 time(player.scrubbed ?? player.position)
                 Scrubber(player: player)
-                time(player.duration)
+                time(player.duration.rounded())
             }
             ViewThatFits(in: .horizontal) {
                 buttons(isWide: true)

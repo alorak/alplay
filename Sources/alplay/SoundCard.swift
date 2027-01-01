@@ -19,7 +19,7 @@ struct SoundCard: View {
             HStack {
                 Text((player.scrubbed ?? player.position).clock)
                 Spacer()
-                Text(player.duration.clock)
+                Text(player.duration.rounded().clock)
             }
             .font(.system(size: 12.5, weight: .medium).monospacedDigit())
             .foregroundStyle(Theme.muted)
@@ -34,9 +34,8 @@ struct SoundCard: View {
         }
         .padding(24)
         .frame(maxWidth: 780)
-        .background(Theme.surface, in: .rect(cornerRadius: 16))
+        .background { RoundedRectangle(cornerRadius: 16).fill(Theme.surface).shadow(color: Theme.shadow, radius: 10, y: 4) }
         .overlay { RoundedRectangle(cornerRadius: 16).stroke(Theme.border) }
-        .shadow(color: Theme.shadow, radius: 10, y: 4)
         .contentShape(.rect)
         .onHover { model.isOverControls = $0 }
         .disabled(!player.isLoaded)
