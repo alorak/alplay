@@ -33,4 +33,11 @@ jobs:
 
           Needs macOS 14 or later and Apple Silicon. The app is not notarized: if macOS blocks the first launch, open **System Settings → Privacy & Security → Open Anyway**.
           NOTES
-          gh release create "$GITHUB_REF_NAME" out/*.dmg --title "alplay ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
+          title="alplay ${GITHUB_REF_NAME#v}"
+          # A release made on the website is there already, and only lacks its file.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file notes.md
+            gh release upload "$GITHUB_REF_NAME" out/*.dmg --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" out/*.dmg --title "$title" --notes-file notes.md --verify-tag
+          fi
