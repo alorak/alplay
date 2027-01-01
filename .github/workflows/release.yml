@@ -1,0 +1,36 @@
+name: Release
+
+# A tag such as v0.1.0 builds the app and publishes it with its .dmg.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag and version agree
+        run: test "$GITHUB_REF_NAME" = "v$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Resources/Info.plist)"
+      - name: Build
+        run: ./scripts/build.sh --dmg && codesign --verify --deep --strict out/alplay.app
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'NOTES'
+          A player for videos and music for macOS, with the sidebar, stars and coloured labels of [alview](https://github.com/alorak/alview).
+
+          - Plays nearly every format: MP4, MKV, WebM, AVI, MOV, WMV, FLV, MPEG, TS, VOB, MXF, MP3, WAV, FLAC, OGG, M4A and more
+          - Double-click for full screen and back
+          - Music shows the loudness of the whole song as bars; click or drag to move
+          - Subtitles, audio tracks, speed; videos go on where you left them
+          - English and Turkish, light and dark
+
+          Needs macOS 14 or later and Apple Silicon. The app is not notarized: if macOS blocks the first launch, open **System Settings → Privacy & Security → Open Anyway**.
+          NOTES
+          gh release create "$GITHUB_REF_NAME" out/*.dmg --title "alplay ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
