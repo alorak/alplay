@@ -101,6 +101,7 @@ final class WindowTests: XCTestCase {
         XCTAssertEqual(canvas.video.frame.width / canvas.video.frame.height, 640 / 360, accuracy: 0.01)
         XCTAssertEqual(canvas.video.frame.midX, canvas.bounds.midX, accuracy: 1)
 
+        try await Task.sleep(for: .milliseconds(400))
         var changes = 0
         canvas.onDoubleClick = { changes += 1 }
         let middle = canvas.convert(NSPoint(x: canvas.bounds.midX, y: canvas.bounds.midY), to: nil)
@@ -235,6 +236,7 @@ final class WindowTests: XCTestCase {
         XCTAssertNil(model.infoPath)
         XCTAssertEqual(model.library.starred, [], "the key only closed the details")
 
+        try await Task.sleep(for: .milliseconds(400))
         // The first button under the video plays and pauses; the line above it moves.
         click(208 + 14 + 17, 9 + 17)
         XCTAssertFalse(player.isPlaying)
