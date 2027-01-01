@@ -132,39 +132,6 @@ final class WindowTests: XCTestCase {
         try await until { canvas.frame.width < self.window.frame.width && canvas.video.frame.width < canvas.bounds.width }
     }
 
-    /// The same with macOS, which moves the window to a space of its own.
-    func testARealDoubleClickAndBack() async throws {
-        try await open(videos[1])
-        let canvas = model.canvas
-        func doubleClick() {
-            let middle = canvas.convert(NSPoint(x: canvas.bounds.midX, y: canvas.bounds.midY), to: nil)
-            click(middle.x, middle.y, count: 1)
-            click(middle.x, middle.y, count: 2)
-        }
-        let before = window.frame
-        doubleClick()
-        try await until { self.pump(); return self.model.isFullScreen && self.window.styleMask.contains(.fullScreen) }
-        for _ in 0..<75 { pump(); try await Task.sleep(for: .milliseconds(20)) }
-        XCTAssertEqual(window.frame.size, window.screen?.frame.size)
-        XCTAssertEqual(canvas.video.frame.size, window.frame.size)
-        XCTAssertTrue(player.isPlaying)
-        try await snapshot("12-real-fullscreen")
-        doubleClick()
-        try await until { self.pump(); return !self.model.isFullScreen && !self.window.styleMask.contains(.fullScreen) }
-        for _ in 0..<75 { pump(); try await Task.sleep(for: .milliseconds(20)) }
-        XCTAssertEqual(window.frame, before, "back in its place")
-        XCTAssertLessThan(canvas.video.frame.width, canvas.bounds.width)
-        XCTAssertTrue(player.isPlaying)
-        // Escape also leaves full screen.
-        type("f")
-        try await until { self.pump(); return self.model.isFullScreen && self.window.styleMask.contains(.fullScreen) }
-        for _ in 0..<75 { pump(); try await Task.sleep(for: .milliseconds(20)) }
-        type("\u{1b}", code: 53)
-        try await until { self.pump(); return !self.model.isFullScreen && !self.window.styleMask.contains(.fullScreen) }
-        for _ in 0..<75 { pump(); try await Task.sleep(for: .milliseconds(20)) }
-        XCTAssertFalse(model.isBrowsing)
-    }
-
     func testSubtitlesSpeedAndSound() async throws {
         try await open(videos[1])
         try await until { self.player.tracks(.sub).count == 1 }

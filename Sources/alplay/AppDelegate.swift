@@ -83,6 +83,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         placeWindowButtons()
     }
 
+    /// macOS puts the buttons back where a plain title bar has them.
+    func windowDidExitFullScreen(_ notification: Notification) { placeWindowButtons() }
+
     // MARK: Keys
 
     /// Plain keys, which would otherwise be typed into nothing.
