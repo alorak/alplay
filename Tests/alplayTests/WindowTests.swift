@@ -30,7 +30,12 @@ final class WindowTests: XCTestCase {
         model.showsSidebar = true
         player.setVolume(0)
         window.setFrameAutosaveName("")
-        window.orderFront(nil)
+        // Only the key window of the active app gets all clicks.
+        NSApp.setActivationPolicy(.regular)
+        NSApp.finishLaunching()
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+        for _ in 0..<50 where !window.isKeyWindow { pump(); try await Task.sleep(for: .milliseconds(20)) }
         // After showing it, so that a small screen does not make it narrower. It can still be lower.
         window.setContentSize(NSSize(width: 1180, height: 720))
     }
@@ -103,10 +108,6 @@ final class WindowTests: XCTestCase {
 
         try await Task.sleep(for: .milliseconds(400))
         let middle = canvas.convert(NSPoint(x: canvas.bounds.midX, y: canvas.bounds.midY), to: nil)
-        // The first click may only bring the window to the front.
-        click(middle.x, middle.y)
-        try await Task.sleep(for: .seconds(NSEvent.doubleClickInterval + 0.3))
-        player.play()
         var changes = 0
         canvas.onDoubleClick = { changes += 1 }
         click(middle.x, middle.y, count: 1)
@@ -129,6 +130,39 @@ final class WindowTests: XCTestCase {
         XCTAssertTrue(model.showsControls)
         delegate.windowWillExitFullScreen(Notification(name: NSWindow.willExitFullScreenNotification))
         try await until { canvas.frame.width < self.window.frame.width && canvas.video.frame.width < canvas.bounds.width }
+    }
+
+    /// The same with macOS, which moves the window to a space of its own.
+    func testARealDoubleClickAndBack() async throws {
+        try await open(videos[1])
+        let canvas = model.canvas
+        func doubleClick() {
+            let middle = canvas.convert(NSPoint(x: canvas.bounds.midX, y: canvas.bounds.midY), to: nil)
+            click(middle.x, middle.y, count: 1)
+            click(middle.x, middle.y, count: 2)
+        }
+        let before = window.frame
+        doubleClick()
+        try await until { self.pump(); return self.model.isFullScreen && self.window.styleMask.contains(.fullScreen) }
+        for _ in 0..<75 { pump(); try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertEqual(window.frame.size, window.screen?.frame.size)
+        XCTAssertEqual(canvas.video.frame.size, window.frame.size)
+        XCTAssertTrue(player.isPlaying)
+        try await snapshot("12-real-fullscreen")
+        doubleClick()
+        try await until { self.pump(); return !self.model.isFullScreen && !self.window.styleMask.contains(.fullScreen) }
+        for _ in 0..<75 { pump(); try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertEqual(window.frame, before, "back in its place")
+        XCTAssertLessThan(canvas.video.frame.width, canvas.bounds.width)
+        XCTAssertTrue(player.isPlaying)
+        // Escape also leaves full screen.
+        type("f")
+        try await until { self.pump(); return self.model.isFullScreen && self.window.styleMask.contains(.fullScreen) }
+        for _ in 0..<75 { pump(); try await Task.sleep(for: .milliseconds(20)) }
+        type("\u{1b}", code: 53)
+        try await until { self.pump(); return !self.model.isFullScreen && !self.window.styleMask.contains(.fullScreen) }
+        for _ in 0..<75 { pump(); try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertFalse(model.isBrowsing)
     }
 
     func testSubtitlesSpeedAndSound() async throws {
@@ -268,6 +302,11 @@ final class WindowTests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    /// Hands on what macOS sent, such as that the app is active now: a test has no event loop.
+    private func pump() {
+        while let event = NSApp.nextEvent(matching: .any, until: nil, inMode: .default, dequeue: true) { NSApp.sendEvent(event) }
+    }
 
     private func open(_ path: String, line: UInt = #line) async throws {
         model.open([URL(fileURLWithPath: path)])
