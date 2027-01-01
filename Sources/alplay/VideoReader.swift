@@ -20,7 +20,6 @@ struct VideoFacts: Sendable {
     var size = CGSize.zero
     var framesPerSecond: Double?
     var videoCodec: String?
-    var audioCodec: String?
     /// "pq" or "hlg" for HDR.
     var gamma: String?
     var tracks: [Track] = []
@@ -146,8 +145,7 @@ enum VideoReader {
         let degrees = facts.tracks.first { $0.kind == .video && $0.isSelected }?.degrees ?? 0
         facts.size = (degrees / 90).isMultiple(of: 2) ? size : CGSize(width: size.height, height: size.width)
         facts.framesPerSecond = mpv.double("container-fps")
-        facts.videoCodec = mpv.string("video-codec")
-        facts.audioCodec = facts.tracks.first { $0.kind == .audio }?.codec
+        facts.videoCodec = facts.tracks.first { $0.kind == .video && $0.isSelected }?.codec
         facts.gamma = mpv.string("video-params/gamma")
         facts.metadata = (mpv.node("metadata") as? [String: Any] ?? [:]).compactMapValues { $0 as? String }
         return facts

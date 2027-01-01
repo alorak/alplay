@@ -8,7 +8,14 @@ final class CanvasView: NSView {
     var onDoubleClick: () -> Void = {}
     var onPointer: () -> Void = {}
     /// Without the space around the video, for full screen.
-    var isBare = false { didSet { needsLayout = true; needsDisplay = true } }
+    var isBare = false {
+        didSet {
+            // In the window the layer has the shape of the video, up to a part of a pixel.
+            player.keepsShape = isBare
+            needsLayout = true
+            needsDisplay = true
+        }
+    }
 
     private let sheet = CALayer()
     let video: VideoLayer
@@ -34,6 +41,7 @@ final class CanvasView: NSView {
             layer?.addSublayer(part)
         }
         player.onSize = { [weak self] in self?.placeVideo() }
+        player.onSoundOnly = { [weak self] in self?.hideVideo() }
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeInKeyWindow, .inVisibleRect], owner: self))
     }
 
@@ -53,11 +61,18 @@ final class CanvasView: NSView {
         self.path = path
         guard let path else {
             player.unload()
-            sheet.isHidden = true
-            video.isHidden = true
-            return
+            return hideVideo()
         }
         player.load(path, at: start, turns: turns)
+    }
+
+    /// Takes the last video away, for a file that cannot be shown.
+    func hideVideo() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        sheet.isHidden = true
+        video.isHidden = true
+        CATransaction.commit()
     }
 
     /// The file has a new name, and plays on.

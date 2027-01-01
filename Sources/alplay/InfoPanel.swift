@@ -33,9 +33,9 @@ struct VideoInfo: Sendable {
                 add(String(localized: "Frame rate"), String(localized: "\(rate) per second"))
             }
             let range = ["pq": "HDR10", "hlg": "HLG"][facts.gamma ?? ""]
-            add(String(localized: "Video"), [facts.videoCodec, range].compactMap { $0 }.joined(separator: " · "))
+            add(String(localized: "Video"), [facts.videoCodec.map(codec), range].compactMap { $0 }.joined(separator: " · "))
             let audio = facts.tracks.filter { $0.kind == .audio }.map { track in
-                ([track.codec?.uppercased(), channels(track.channels)] + [track.language == nil && track.title == nil ? nil : track.name])
+                ([track.codec.map(codec), channels(track.channels)] + [track.language == nil && track.title == nil ? nil : track.name])
                     .compactMap { $0 }.joined(separator: " · ")
             }
             add(String(localized: "Sound"), audio.joined(separator: "\n"))
@@ -43,8 +43,10 @@ struct VideoInfo: Sendable {
         }
         if let bytes { add(String(localized: "File size"), Int64(bytes).formatted(.byteCount(style: .file))) }
         if let bytes, let facts, facts.duration > 1 {
-            let megabits = Double(bytes) * 8 / facts.duration / 1_000_000
-            add(String(localized: "Data rate"), megabits.formatted(.number.precision(.fractionLength(1))) + " Mbit/s")
+            let rate = Double(bytes) * 8 / facts.duration
+            add(String(localized: "Data rate"), rate >= 1_000_000
+                ? (rate / 1_000_000).formatted(.number.precision(.fractionLength(1))) + " Mbit/s"
+                : (rate / 1000).formatted(.number.precision(.fractionLength(0))) + " kbit/s")
         }
         if turns != 0 { add(String(localized: "Rotation"), rotation(turns)) }
 
@@ -59,6 +61,15 @@ struct VideoInfo: Sendable {
         add(String(localized: "Camera"), model.map { model in make.map { model.hasPrefix($0) ? model : "\($0) \(model)" } ?? model } ?? make)
         add(String(localized: "Location"), (metadata["com.apple.quicktime.location.iso6709"] ?? metadata["location"]).flatMap(location))
         return info
+    }
+
+    /// The names of FFmpeg as people know them.
+    static func codec(_ name: String) -> String {
+        let known = ["h264": "H.264", "hevc": "H.265 (HEVC)", "mpeg4": "MPEG-4", "mpeg2video": "MPEG-2", "mpeg1video": "MPEG-1",
+                     "prores": "ProRes", "dvvideo": "DV", "msmpeg4v3": "DivX 3", "theora": "Theora", "mjpeg": "Motion JPEG",
+                     "vorbis": "Vorbis", "opus": "Opus", "truehd": "TrueHD", "eac3": "Dolby Digital Plus", "ac3": "Dolby Digital"]
+        if name.hasPrefix("pcm") { return "PCM" }
+        return known[name] ?? name.replacingOccurrences(of: "_", with: " ").uppercased()
     }
 
     private static func channels(_ count: Int?) -> String? {

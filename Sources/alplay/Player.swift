@@ -26,7 +26,10 @@ final class Player {
     /// Called when a video is ready (true) or cannot be read (false).
     @ObservationIgnored var onLoad: (Bool) -> Void = { _ in }
     @ObservationIgnored var onSize: () -> Void = {}
+    @ObservationIgnored var onSoundOnly: () -> Void = {}
     @ObservationIgnored var onEnd: () -> Void = {}
+    /// Black bars where the place has another shape than the video. Otherwise the video fills it.
+    @ObservationIgnored var keepsShape = false { didSet { core.set("keepaspect", keepsShape ? "yes" : "no") } }
     /// The list lies over the video.
     @ObservationIgnored private var isCovered = false
     @ObservationIgnored private var generation: UInt64 = 0
@@ -94,6 +97,9 @@ final class Player {
             ("volume", "\(Player.storedVolume)"), ("audio-client-name", "alplay"),
             // Frames are shown as soon as they are drawn, so they come when they are due and not earlier.
             ("video-timing-offset", "0"),
+            ("keepaspect", "no"),
+            // Sharper than the usual scaling, and no effort for the graphics of a Mac with Apple Silicon.
+            ("scale", "spline36"), ("cscale", "spline36"), ("dscale", "mitchell"), ("correct-downscaling", "yes"),
             // The layer that mpv draws into has the colours of sRGB.
             ("target-prim", "bt.709"),
         ]) else { fatalError("mpv could not be started") }
@@ -325,7 +331,9 @@ final class Player {
         case .tracks:
             guard let node = data?.load(as: mpv_node.self) else { return }
             let tracks = Track.list(MpvCore.value(of: node))
-            if tracks != self.tracks { self.tracks = tracks }
+            guard tracks != self.tracks else { return }
+            self.tracks = tracks
+            if !tracks.isEmpty, self.tracks(.video).isEmpty { onSoundOnly() }
         }
     }
 

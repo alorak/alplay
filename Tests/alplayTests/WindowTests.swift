@@ -102,9 +102,13 @@ final class WindowTests: XCTestCase {
         XCTAssertEqual(canvas.video.frame.midX, canvas.bounds.midX, accuracy: 1)
 
         try await Task.sleep(for: .milliseconds(400))
+        let middle = canvas.convert(NSPoint(x: canvas.bounds.midX, y: canvas.bounds.midY), to: nil)
+        // The first click may only bring the window to the front.
+        click(middle.x, middle.y)
+        try await Task.sleep(for: .seconds(NSEvent.doubleClickInterval + 0.3))
+        player.play()
         var changes = 0
         canvas.onDoubleClick = { changes += 1 }
-        let middle = canvas.convert(NSPoint(x: canvas.bounds.midX, y: canvas.bounds.midY), to: nil)
         click(middle.x, middle.y, count: 1)
         click(middle.x, middle.y, count: 2)
         XCTAssertEqual(changes, 1)
@@ -212,6 +216,7 @@ final class WindowTests: XCTestCase {
         try await open(videos[0])
         model.select(broken)
         try await until { self.model.isUnreadable }
+        XCTAssertTrue(model.canvas.video.isHidden, "the last video is gone")
         try await snapshot("8-broken")
         // Faster than the files open: the last one counts.
         for path in [videos[2], broken, videos[1], videos[0], videos[3]] { model.select(path) }
@@ -241,7 +246,11 @@ final class WindowTests: XCTestCase {
         click(208 + 14 + 17, 9 + 17)
         XCTAssertFalse(player.isPlaying)
         let line = (208 + window.frame.width) / 2
-        click(line, 9 + 34 + 5 + 9)
+        mouse(.leftMouseDown, line, 9 + 34 + 5 + 9)
+        try await Task.sleep(for: .milliseconds(60))
+        mouse(.leftMouseDragged, line + 1, 9 + 34 + 5 + 9)
+        try await Task.sleep(for: .milliseconds(60))
+        mouse(.leftMouseUp, line + 1, 9 + 34 + 5 + 9)
         try await until { abs(self.player.position - 12) < 1 }
         // The first thumbnail of the sidebar.
         try await Task.sleep(for: .milliseconds(300))
@@ -292,11 +301,13 @@ final class WindowTests: XCTestCase {
     }
 
     private func click(_ x: CGFloat, _ y: CGFloat, count: Int = 1) {
-        for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            window.sendEvent(NSEvent.mouseEvent(with: kind, location: NSPoint(x: x, y: y), modifierFlags: [],
-                                                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
-                                                context: nil, eventNumber: 1, clickCount: count, pressure: 1)!)
-        }
+        for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] { mouse(kind, x, y, count: count) }
+    }
+
+    private func mouse(_ kind: NSEvent.EventType, _ x: CGFloat, _ y: CGFloat, count: Int = 1) {
+        window.sendEvent(NSEvent.mouseEvent(with: kind, location: NSPoint(x: x, y: y), modifierFlags: [],
+                                            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                            context: nil, eventNumber: 1, clickCount: count, pressure: 1)!)
     }
 
     /// From the screen, as the video is drawn by the graphics card.

@@ -94,6 +94,7 @@ final class AppModel {
         player.onLoad = { [weak self] isReadable in
             guard let self else { return }
             self.isUnreadable = !isReadable
+            if !isReadable { self.canvas.hideVideo() }
             self.isVideoBlocked = !isReadable && self.current.map { Permission.isMissing(for: $0) } ?? false
         }
     }
