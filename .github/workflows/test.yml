@@ -30,7 +30,12 @@ jobs:
           open -a "$PWD/out/alplay.app" ~/Movies/Tatil/02*.mkv --args -AppleLanguages "(tr)" -AppleLocale tr_TR
           sleep 9
           screencapture -x out/snapshots/20-app.png
+          cp -R Tests/alplayTests/Fixtures/music ~/Music/Deneme
+          open -a "$PWD/out/alplay.app" ~/Music/Deneme/01*.mp3; sleep 7; screencapture -x out/snapshots/30-app.png
           pgrep -lf alplay.app/Contents/MacOS/alplay
+      - name: Snapshots in the log
+        if: always()
+        run: cd out/snapshots && for f in 20-s*.png 21*.png 22*.png 23*.png 1-f*.png 30*.png; do sips -Z 1180 -s format jpeg -s formatOptions 60 "$f" --out t.jpg >/dev/null 2>&1 && echo "SNAP $f $(base64 -i t.jpg | tr -d '\n')"; done; true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
