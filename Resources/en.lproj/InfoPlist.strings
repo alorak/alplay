@@ -1,0 +1,6 @@
+NSDesktopFolderUsageDescription = "To show the other videos on your Desktop.";
+NSDocumentsFolderUsageDescription = "To show the other videos in your Documents folder.";
+NSDownloadsFolderUsageDescription = "To show the other videos in your Downloads folder.";
+NSRemovableVolumesUsageDescription = "To show the videos on this disk.";
+NSNetworkVolumesUsageDescription = "To show the videos on this network disk.";
+NSFileProviderDomainUsageDescription = "To show the videos in this cloud folder.";

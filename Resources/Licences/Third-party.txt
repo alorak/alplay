@@ -1,0 +1,20 @@
+alplay plays videos with the libraries below. They are separate files in
+alplay.app/Contents/Frameworks and can be replaced with other builds of the same version.
+
+The build, its recipes and the links to all sources:
+https://github.com/media-kit/libmpv-darwin-build/tree/v0.7.5 (flavour "video-full")
+
+mpv 0.36.0        LGPL 2.1 or later (built without GPL parts)   https://github.com/mpv-player/mpv
+FFmpeg 6.0        LGPL 2.1 or later (built without GPL parts)   https://ffmpeg.org
+FriBidi 1.0.13    LGPL 2.1 or later                             https://github.com/fribidi/fribidi
+uchardet 0.0.8    MPL 1.1, GPL 2 or LGPL 2.1, here LGPL 2.1     https://www.freedesktop.org/wiki/Software/uchardet
+libass 0.17.1     ISC                                           https://github.com/libass/libass
+HarfBuzz 8.1.1    MIT (Old MIT)                                 https://github.com/harfbuzz/harfbuzz
+FreeType 2.13.2   FreeType License                              https://freetype.org
+libpng 1.6.40     PNG Reference Library License 2               https://github.com/pnggroup/libpng
+dav1d 1.2.1       BSD 2-Clause                                  https://code.videolan.org/videolan/dav1d
+libxml2 2.11.5    MIT                                           https://gitlab.gnome.org/GNOME/libxml2
+Mbed TLS 3.6.8    Apache 2.0                                    https://github.com/Mbed-TLS/mbedtls
+
+The text of the LGPL is in LGPL-2.1.txt.
+Portions of this software are copyright © 2023 The FreeType Project (freetype.org). All rights reserved.

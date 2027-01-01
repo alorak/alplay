@@ -1,0 +1,237 @@
+import SwiftUI
+
+struct Sidebar: View {
+    @Bindable var model: AppModel
+    @State private var isAdding = false
+    @State private var edited: VideoLabel?
+
+    var body: some View {
+        let items = model.items
+        VStack(spacing: 0) {
+            tabs
+            if model.tab == .folder { folder }
+            if model.tab == .label { labels }
+            // An open label shows its videos on the right; here they would only repeat.
+            if !(model.tab == .label && model.isBrowsing) {
+                if items.isEmpty { if !model.isListBlocked { empty } } else { thumbnails(items) }
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(width: 208)
+        .background(Theme.surface, ignoresSafeAreaEdges: [])
+        .overlay(alignment: .trailing) { Theme.border.frame(width: 1) }
+    }
+
+    // MARK: Tabs
+
+    private var tabs: some View {
+        HStack(spacing: 3) {
+            tab(.folder, "folder", model.folderItems.count, String(localized: "Folder"))
+            tab(.star, "star", model.starredCount, String(localized: "Starred"))
+            tab(.label, "tag", model.labelledCount(nil), String(localized: "Labels"))
+        }
+        .padding(3)
+        .background(Theme.surface3, in: .rect(cornerRadius: 9))
+        .padding(.top, 14)
+        .padding(.bottom, 10)
+    }
+
+    private func tab(_ tab: AppModel.Tab, _ symbol: String, _ count: Int, _ title: String) -> some View {
+        let isOn = model.tab == tab
+        return Button { model.openTab(tab) } label: {
+            HStack(spacing: 5) {
+                Image(systemName: symbol).font(.system(size: 13, weight: .medium))
+                Text("\(count)")
+                    .font(.system(size: 10.5, weight: .bold).monospacedDigit())
+                    .padding(.horizontal, 5)
+                    .frame(minWidth: 19, minHeight: 15)
+                    .background(isOn ? Theme.accentSoft : Theme.count, in: .capsule)
+            }
+            .foregroundStyle(isOn ? Theme.accentText : Theme.muted)
+            .fixedSize()
+            .padding(.horizontal, 7)
+            .frame(height: 34)
+            .background {
+                if isOn { RoundedRectangle(cornerRadius: 7).fill(Theme.surface).shadow(color: Theme.shadow, radius: 2, y: 1) }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .help(title)
+        .accessibilityLabel("\(title), \(count)")
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    // MARK: Folder
+
+    /// The open folder, which leads to all its videos, and a button for another one.
+    private var folder: some View {
+        HStack(spacing: 6) {
+            if let folder = model.folder {
+                Button { model.browse() } label: {
+                    HStack(spacing: 6) {
+                        Text(folder.fileName).lineLimit(1).truncationMode(.middle)
+                        Spacer(minLength: 0)
+                        if !model.isBrowsing { Image(systemName: "square.grid.2x2").font(.system(size: 10, weight: .semibold)).opacity(0.7) }
+                    }
+                }
+                .buttonStyle(FolderButtonStyle(isOn: true))
+                .allowsHitTesting(!model.isBrowsing)
+                .help(folder)
+                Button { model.chooseFolder() } label: {
+                    Image(systemName: "ellipsis").font(.system(size: 13, weight: .semibold)).frame(width: 12)
+                }
+                .buttonStyle(FolderButtonStyle(isOn: false))
+                .help(String(localized: "Choose another folder…"))
+                .accessibilityLabel(String(localized: "Choose another folder"))
+            } else {
+                Button { model.chooseFolder() } label: {
+                    Label(String(localized: "Choose a folder…"), systemImage: "folder").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(FolderButtonStyle(isOn: false))
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
+    }
+
+    // MARK: Labels
+
+    private var labels: some View {
+        VStack(spacing: 2) {
+            if !model.library.labels.isEmpty {
+                ScrollView {
+                    VStack(spacing: 2) {
+                        row(nil, String(localized: "All"), model.labelledCount(nil))
+                        ForEach(model.library.labels) { label in
+                            row(label, label.name, model.labelledCount(label.id))
+                                .contextMenu {
+                                    Button(String(localized: "Edit…")) { edited = label }
+                                    Button(String(localized: "Delete"), role: .destructive) { model.deleteLabel(label) }
+                                }
+                                .popover(isPresented: Binding { edited?.id == label.id } set: { if !$0 { edited = nil } },
+                                         arrowEdge: .trailing) {
+                                    LabelEditor(label: label) {
+                                        model.library.updateLabel(label.id, name: $0, color: $1)
+                                        edited = nil
+                                    } cancel: { edited = nil }
+                                }
+                        }
+                    }
+                }
+                .frame(height: min(CGFloat(model.library.labels.count + 1) * 32 - 2, 222))
+            }
+            Button { isAdding = true } label: {
+                Label(String(localized: "New label"), systemImage: "plus")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Theme.accentText)
+            }
+            .buttonStyle(RowButtonStyle(isOn: false))
+            .popover(isPresented: $isAdding, arrowEdge: .trailing) {
+                LabelEditor(label: nil) {
+                    model.library.addLabel(name: $0, color: $1)
+                    isAdding = false
+                } cancel: { isAdding = false }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
+        .overlay(alignment: .bottom) { Theme.border.frame(height: 1) }
+    }
+
+    private func row(_ label: VideoLabel?, _ name: String, _ count: Int) -> some View {
+        let isOn = model.labelFilter == label?.id
+        return Button { model.openLabel(label?.id) } label: {
+            HStack(spacing: 8) {
+                if let label {
+                    Circle().fill(label.tint).frame(width: 11, height: 11)
+                } else {
+                    Image(systemName: "square.grid.2x2").font(.system(size: 11, weight: .medium)).frame(width: 11)
+                }
+                Text(name).lineLimit(1)
+                Spacer(minLength: 4)
+                Text("\(count)").font(.system(size: 11).monospacedDigit()).foregroundStyle(Theme.faint)
+            }
+            .font(.system(size: 12, weight: isOn ? .semibold : .medium))
+            .foregroundStyle(isOn ? Theme.accentText : Theme.text)
+        }
+        .buttonStyle(RowButtonStyle(isOn: isOn))
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    // MARK: Thumbnails
+
+    private func thumbnails(_ items: [String]) -> some View {
+        ScrollViewReader { reader in
+            ListScroll {
+                if model.tab == .folder && model.isFolderBlocked {
+                    PermissionNotice(isCompact: true)
+                        .frame(maxWidth: .infinity)
+                        .background(Theme.surface2, in: .rect(cornerRadius: 9))
+                        .overlay { RoundedRectangle(cornerRadius: 9).stroke(Theme.border) }
+                        .padding(.horizontal, 12)
+                        .padding(.top, 8)
+                }
+                LazyVStack(spacing: 8) {
+                    ForEach(items, id: \.self) { path in
+                        Thumbnail(model: model, path: path, isCurrent: path == model.subject).id(path)
+                    }
+                }
+                .padding(.vertical, 8)
+            }
+            .onChange(of: model.current, initial: true) { _, current in
+                if let current { reader.scrollTo(current) }
+            }
+            .onChange(of: items.count) { if let current = model.current { reader.scrollTo(current) } }
+        }
+        .id("\(model.tab.rawValue)\(model.labelFilter ?? "")")
+    }
+
+    private var empty: some View {
+        switch model.tab {
+        case .folder: hint(String(localized: "Open a video to see the others in its folder here."))
+        case .star: hint(String(localized: "Videos you star are collected here. Press S to star one."))
+        case .label: hint(String(localized: "Videos you label appear here, whichever folder they are in. Press L to label one."))
+        }
+    }
+
+    private func hint(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 11))
+            .lineSpacing(3)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(Theme.faint)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 15)
+            .background(Theme.surface2, in: .rect(cornerRadius: 9))
+            .overlay { RoundedRectangle(cornerRadius: 9).stroke(Theme.border, style: StrokeStyle(dash: [4, 3])) }
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+    }
+}
+
+private struct FolderButtonStyle: ButtonStyle {
+    var isOn: Bool
+
+    func makeBody(configuration: Configuration) -> some View { Surface(isOn: isOn, configuration: configuration) }
+
+    private struct Surface: View {
+        let isOn: Bool
+        let configuration: Configuration
+        @State private var isHovered = false
+
+        var body: some View {
+            configuration.label
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(isOn || isHovered ? Theme.accentText : Theme.text2)
+                .padding(.horizontal, 9)
+                .frame(height: 30)
+                .background(isOn || isHovered ? Theme.accentSoft : Theme.surface2, in: .rect(cornerRadius: 7))
+                .overlay { RoundedRectangle(cornerRadius: 7).stroke(Theme.border) }
+                .contentShape(.rect)
+                .opacity(configuration.isPressed ? 0.7 : 1)
+                .onHover { isHovered = $0 }
+        }
+    }
+}
