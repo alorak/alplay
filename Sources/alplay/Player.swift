@@ -98,8 +98,6 @@ final class Player {
             // Frames are shown as soon as they are drawn, so they come when they are due and not earlier.
             ("video-timing-offset", "0"),
             ("keepaspect", "no"),
-            // Sharper than the usual scaling, and no effort for the graphics of a Mac with Apple Silicon.
-            ("scale", "spline36"), ("cscale", "spline36"), ("dscale", "mitchell"), ("correct-downscaling", "yes"),
             // The layer that mpv draws into has the colours of sRGB.
             ("target-prim", "bt.709"),
         ]) else { fatalError("mpv could not be started") }

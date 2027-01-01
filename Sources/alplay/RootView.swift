@@ -54,13 +54,14 @@ struct RootView: View {
             if model.isFullScreen && !model.isBrowsing && model.current != nil {
                 PlayerBar(model: model)
                     .clipShape(.rect(cornerRadius: 14))
+                    // Only the bar itself, not the place around it: clicks there are for the video.
+                    .onHover { model.isOverControls = $0; model.pointerMoved() }
                     .overlay { RoundedRectangle(cornerRadius: 14).stroke(Theme.border) }
                     .shadow(color: .black.opacity(0.35), radius: 14, y: 5)
                     .frame(maxWidth: 760)
                     .padding(.horizontal, 30)
                     .padding(.bottom, 30)
                     .frame(maxHeight: .infinity, alignment: .bottom)
-                    .onHover { model.isOverControls = $0; model.pointerMoved() }
                     .opacity(model.showsControls ? 1 : 0)
                     .allowsHitTesting(model.showsControls)
                     .animation(.easeOut(duration: 0.2), value: model.showsControls)
